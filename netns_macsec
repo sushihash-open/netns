@@ -1,0 +1,23 @@
+#!/bin/bash
+
+### MACSEC
+declare -r mac_sv1="$1"
+declare -r mac_sv2="$2"
+
+declare -r randsv1="$(openssl rand -hex 16)"
+declare -r randsv2="$(openssl rand -hex 16)"
+
+sudo ip netns exec sv1 ip link add link vnet-sv1 macsec0 type macsec encrypt on
+sudo ip netns exec sv1 ip macsec add macsec0 tx sa 0 pn 1 on key 00 "$randsv1"
+sudo ip netns exec sv1 ip macsec add macsec0 rx port 1 address "$mac_sv2"
+sudo ip netns exec sv1 ip macsec add macsec0 rx port 1 address "$mac_sv2" sa 0 pn 1 on key 01 "$randsv2"
+sudo ip netns exec sv1 ip link set macsec0 up
+sudo ip netns exec sv1 ip addr add 10.0.0.1/24 dev macsec0
+
+sudo ip netns exec sv2 ip link add link vnet-sv2 macsec0 type macsec encrypt on
+sudo ip netns exec sv2 ip macsec add macsec0 tx sa 0 pn 1 on key 00 "$randsv2"
+sudo ip netns exec sv2 ip macsec add macsec0 rx port 1 address "$mac_sv1"
+sudo ip netns exec sv2 ip macsec add macsec0 rx port 1 address "$mac_sv1" sa 0 pn 1 on key 01 "$randsv1"
+sudo ip netns exec sv2 ip link set macsec0 up
+sudo ip netns exec sv2 ip addr add 10.0.0.2/24 dev macsec0
+

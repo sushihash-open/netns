@@ -1,0 +1,28 @@
+#!bin/bash
+
+sudo ip netns add sv1
+sudo ip netns add sv2
+
+sudo ip link add dev vnet-sv1 type veth peer br-sv1
+sudo ip link add dev vnet-sv2 type veth peer br-sv2
+
+sudo ip link set vnet-sv1 netns sv1
+sudo ip link set vnet-sv2 netns sv2
+
+sudo ip netns exec sv1 ip addr add 192.168.1.2/24 dev vnet-sv1
+sudo ip netns exec sv2 ip addr add 192.168.1.3/24 dev vnet-sv2
+
+sudo ip link add br1 type bridge vlan_filtering 1 vlan_default_pvid 0 vlan_stats_enabled 1 vlan_stats_per_port 1
+sudo ip link set br1 up
+
+sudo ip link set br-sv1 master br1
+sudo ip link set br-sv2 master br1
+
+sudo ip link set br-sv1 up
+sudo ip link set br-sv2 up
+
+sudo ip netns exec sv1 ip link set vnet-sv1 up
+sudo ip netns exec sv2 ip link set vnet-sv2 up
+
+sudo bridge vlan add vid 10 pvid dev br-sv1 untagged
+sudo bridge vlan add vid 10 pvid dev br-sv2 untagged
